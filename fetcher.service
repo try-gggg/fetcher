@@ -1,0 +1,15 @@
+[Unit]
+Description=ClawTower Fetcher API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/.openclaw/workspace/projects/clawtower/fetcher
+Environment=DB_PATH=/root/.openclaw/workspace/projects/clawtower/data/clawtower.db
+Environment=PORT=5003
+ExecStart=/usr/bin/python3 -m uvicorn src.app:app --host 0.0.0.0 --port 5003
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

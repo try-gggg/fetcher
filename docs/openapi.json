@@ -1,0 +1,2219 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "ClawTower Fetcher API",
+        "description": "Read-side observability API for ClawTower. Provides timeline views, state summaries, and cross-links between workflow runs and agent sessions.",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/health": {
+            "get": {
+                "tags": [
+                    "health"
+                ],
+                "summary": "Liveness check",
+                "description": "Returns `{\"status\": \"ok\"}` when the service is running.",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HealthResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sessions/timeline": {
+            "get": {
+                "tags": [
+                    "sessions"
+                ],
+                "summary": "Session timeline",
+                "description": "Return all sessions ordered by `started_at` ascending, with a token-usage and cost summary per session. Heavy blob columns (`events_json`, `messages_json`) are excluded to keep the response compact.",
+                "operationId": "sessions_timeline_sessions_timeline_get",
+                "parameters": [
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "description": "Maximum number of sessions to return",
+                            "default": 100,
+                            "title": "Limit"
+                        },
+                        "description": "Maximum number of sessions to return"
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Number of sessions to skip (pagination)",
+                            "default": 0,
+                            "title": "Offset"
+                        },
+                        "description": "Number of sessions to skip (pagination)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SessionTimelineResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sessions": {
+            "get": {
+                "tags": [
+                    "sessions"
+                ],
+                "summary": "List sessions",
+                "description": "Return a paginated list of sessions. Heavy blob columns (`events_json`, `messages_json`) are excluded from list results \u2014 fetch a single session by ID to get the full detail.",
+                "operationId": "list_sessions_sessions_get",
+                "parameters": [
+                    {
+                        "name": "agent_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter by agent ID (exact match)",
+                            "title": "Agent Id"
+                        },
+                        "description": "Filter by agent ID (exact match)"
+                    },
+                    {
+                        "name": "origin_provider",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter by LLM provider, e.g. 'anthropic' or 'openai'",
+                            "title": "Origin Provider"
+                        },
+                        "description": "Filter by LLM provider, e.g. 'anthropic' or 'openai'"
+                    },
+                    {
+                        "name": "is_deleted",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "integer",
+                                    "maximum": 1,
+                                    "minimum": 0
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter by soft-delete flag: 0 = active, 1 = deleted",
+                            "title": "Is Deleted"
+                        },
+                        "description": "Filter by soft-delete flag: 0 = active, 1 = deleted"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "description": "Maximum number of records to return",
+                            "default": 100,
+                            "title": "Limit"
+                        },
+                        "description": "Maximum number of records to return"
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Number of records to skip (pagination)",
+                            "default": 0,
+                            "title": "Offset"
+                        },
+                        "description": "Number of records to skip (pagination)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SessionListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/sessions/{session_id}": {
+            "get": {
+                "tags": [
+                    "sessions"
+                ],
+                "summary": "Get session",
+                "description": "Fetch a single session by its primary key. Returns the full row including parsed `events_json` and `messages_json` blobs.",
+                "operationId": "get_session_sessions__session_id__get",
+                "parameters": [
+                    {
+                        "name": "session_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Session Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SessionDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Session not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/workflows": {
+            "get": {
+                "tags": [
+                    "workflows"
+                ],
+                "summary": "List workflow runs",
+                "description": "Return all distinct workflow runs with aggregate statistics: node count and the timestamp of the most recent node state.",
+                "operationId": "list_workflows_workflows_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkflowListResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/workflows/{workflow_run_id}/timeline": {
+            "get": {
+                "tags": [
+                    "workflows"
+                ],
+                "summary": "Workflow node timeline",
+                "description": "Return all node states for a workflow run as a timeline view. Each entry includes `node_name`, `status`, `start_time`, `end_time`, and `duration_ms` (wall-clock duration in milliseconds, null if times are missing).",
+                "operationId": "workflow_timeline_workflows__workflow_run_id__timeline_get",
+                "parameters": [
+                    {
+                        "name": "workflow_run_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Workflow Run Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkflowTimelineResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Workflow run not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/workflows/{workflow_run_id}": {
+            "get": {
+                "tags": [
+                    "workflows"
+                ],
+                "summary": "Get workflow run",
+                "description": "Return all node states for the given workflow run, ordered by `start_time` ascending.",
+                "operationId": "get_workflow_workflows__workflow_run_id__get",
+                "parameters": [
+                    {
+                        "name": "workflow_run_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Workflow Run Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkflowDetailResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Workflow run not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/states": {
+            "get": {
+                "tags": [
+                    "states"
+                ],
+                "summary": "List node states",
+                "description": "Return a paginated list of node states. Supports filtering by `workflow_run_id`, `node_name`, and `status` to narrow results.",
+                "operationId": "list_states_states_get",
+                "parameters": [
+                    {
+                        "name": "workflow_run_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter to a specific workflow run",
+                            "title": "Workflow Run Id"
+                        },
+                        "description": "Filter to a specific workflow run"
+                    },
+                    {
+                        "name": "node_name",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter by node name (exact match)",
+                            "title": "Node Name"
+                        },
+                        "description": "Filter by node name (exact match)"
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter by execution status (e.g. 'success', 'error', 'running')",
+                            "title": "Status"
+                        },
+                        "description": "Filter by execution status (e.g. 'success', 'error', 'running')"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "description": "Maximum number of records to return",
+                            "default": 100,
+                            "title": "Limit"
+                        },
+                        "description": "Maximum number of records to return"
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Number of records to skip (pagination)",
+                            "default": 0,
+                            "title": "Offset"
+                        },
+                        "description": "Number of records to skip (pagination)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StateListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/states/{state_id}": {
+            "get": {
+                "tags": [
+                    "states"
+                ],
+                "summary": "Get node state",
+                "description": "Fetch a single node state document by its primary key.",
+                "operationId": "get_state_states__state_id__get",
+                "parameters": [
+                    {
+                        "name": "state_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "State Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": true,
+                                    "title": "Response Get State States  State Id  Get"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Node state not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/skills": {
+            "get": {
+                "tags": [
+                    "skills"
+                ],
+                "summary": "List skills",
+                "description": "Return a paginated list of registered skills. Use the `labels` parameter to filter by routing labels \u2014 supply a comma-separated list; any skill matching at least one label is included.",
+                "operationId": "list_skills_skills_get",
+                "parameters": [
+                    {
+                        "name": "labels",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Comma-separated label filter. Returns skills that have at least one of the listed labels. Example: `labels=nlp,search`",
+                            "title": "Labels"
+                        },
+                        "description": "Comma-separated label filter. Returns skills that have at least one of the listed labels. Example: `labels=nlp,search`"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 1000,
+                            "minimum": 1,
+                            "description": "Maximum number of records to return",
+                            "default": 100,
+                            "title": "Limit"
+                        },
+                        "description": "Maximum number of records to return"
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Number of records to skip (pagination)",
+                            "default": 0,
+                            "title": "Offset"
+                        },
+                        "description": "Number of records to skip (pagination)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SkillListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/skills/{skill_id}": {
+            "get": {
+                "tags": [
+                    "skills"
+                ],
+                "summary": "Get skill",
+                "description": "Fetch a single registered skill by its primary key.",
+                "operationId": "get_skill_skills__skill_id__get",
+                "parameters": [
+                    {
+                        "name": "skill_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Skill Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SkillRecord"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Skill not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/cross-link/{workflow_run_id}": {
+            "get": {
+                "tags": [
+                    "cross-link"
+                ],
+                "summary": "Cross-link workflow and sessions",
+                "description": "Return a workflow run together with all agent sessions whose time window overlaps the workflow's execution period. The workflow time window is derived from the `start_time` / `end_time` of its node states. A session overlaps if its `[started_at, last_updated_at]` interval intersects `[workflow_start, workflow_end]`. Heavy blob columns (`events_json`, `messages_json`) are excluded from session records.",
+                "operationId": "cross_link_cross_link__workflow_run_id__get",
+                "parameters": [
+                    {
+                        "name": "workflow_run_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "Workflow Run Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CrossLinkResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Workflow run not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CrossLinkResponse": {
+                "properties": {
+                    "workflow_run_id": {
+                        "type": "string",
+                        "title": "Workflow Run Id",
+                        "description": "Workflow run identifier"
+                    },
+                    "workflow_start": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Workflow Start",
+                        "description": "ISO-8601 earliest start_time across all node states"
+                    },
+                    "workflow_end": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Workflow End",
+                        "description": "ISO-8601 latest end_time across all node states"
+                    },
+                    "node_state_count": {
+                        "type": "integer",
+                        "title": "Node State Count",
+                        "description": "Total number of node states in this run"
+                    },
+                    "node_states": {
+                        "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        },
+                        "type": "array",
+                        "title": "Node States",
+                        "description": "All node state documents, ordered by start_time"
+                    },
+                    "overlapping_session_count": {
+                        "type": "integer",
+                        "title": "Overlapping Session Count",
+                        "description": "Number of sessions whose time window overlaps the workflow"
+                    },
+                    "overlapping_sessions": {
+                        "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        },
+                        "type": "array",
+                        "title": "Overlapping Sessions",
+                        "description": "Sessions whose [started_at, last_updated_at] window overlaps [workflow_start, workflow_end]. Heavy blob columns (events_json, messages_json) are excluded."
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "workflow_run_id",
+                    "node_state_count",
+                    "node_states",
+                    "overlapping_session_count",
+                    "overlapping_sessions"
+                ],
+                "title": "CrossLinkResponse",
+                "description": "Cross-link of a workflow run with overlapping agent sessions.",
+                "examples": [
+                    {
+                        "node_state_count": 3,
+                        "node_states": [
+                            {
+                                "id": "st-001",
+                                "node_name": "fetch-data",
+                                "start_time": "2024-01-01T10:00:00",
+                                "status": "success"
+                            }
+                        ],
+                        "overlapping_session_count": 1,
+                        "overlapping_sessions": [
+                            {
+                                "agent_id": "main",
+                                "last_updated_at": "2024-01-01T10:10:00",
+                                "session_id": "sess-abc123",
+                                "started_at": "2024-01-01T09:55:00"
+                            }
+                        ],
+                        "workflow_end": "2024-01-01T10:15:00+00:00",
+                        "workflow_run_id": "wf-run-2024-001",
+                        "workflow_start": "2024-01-01T10:00:00+00:00"
+                    }
+                ]
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "HealthResponse": {
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "title": "Status",
+                        "description": "Always 'ok' when the service is running"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "status"
+                ],
+                "title": "HealthResponse",
+                "description": "Liveness check response.",
+                "examples": [
+                    {
+                        "status": "ok"
+                    }
+                ]
+            },
+            "SessionDetail": {
+                "properties": {
+                    "session_id": {
+                        "type": "string",
+                        "title": "Session Id",
+                        "description": "Unique session identifier"
+                    },
+                    "agent_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Agent Id",
+                        "description": "Agent that owns this session"
+                    },
+                    "session_key": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Session Key",
+                        "description": "Composite session key string"
+                    },
+                    "version": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Version",
+                        "description": "Session schema version"
+                    },
+                    "cwd": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Cwd",
+                        "description": "Working directory at session start"
+                    },
+                    "started_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Started At",
+                        "description": "ISO-8601 timestamp when the session started"
+                    },
+                    "last_updated_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Updated At",
+                        "description": "ISO-8601 timestamp of the last update"
+                    },
+                    "origin_provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Origin Provider",
+                        "description": "LLM provider (e.g. 'anthropic', 'openai')"
+                    },
+                    "origin_surface": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Origin Surface",
+                        "description": "Channel surface (e.g. 'discord', 'webchat')"
+                    },
+                    "chat_type": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Chat Type",
+                        "description": "Chat modality (e.g. 'direct', 'group')"
+                    },
+                    "is_deleted": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Is Deleted",
+                        "description": "Soft-delete flag: 1 = deleted, 0 = active"
+                    },
+                    "is_reset": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Is Reset",
+                        "description": "Reset flag: 1 = session was reset"
+                    },
+                    "reset_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Reset At",
+                        "description": "ISO-8601 timestamp of last reset"
+                    },
+                    "file_path": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "File Path",
+                        "description": "Source file path for file-ingested sessions"
+                    },
+                    "total_tokens_input": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Input",
+                        "description": "Cumulative input token count"
+                    },
+                    "total_tokens_output": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Output",
+                        "description": "Cumulative output token count"
+                    },
+                    "total_tokens_cache_read": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Cache Read",
+                        "description": "Cumulative cache-read token count"
+                    },
+                    "total_tokens_cache_write": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Cache Write",
+                        "description": "Cumulative cache-write token count"
+                    },
+                    "total_cost": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Cost",
+                        "description": "Estimated total cost in USD"
+                    },
+                    "message_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Message Count",
+                        "description": "Total message count"
+                    },
+                    "assistant_message_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Assistant Message Count",
+                        "description": "Assistant-turn message count"
+                    },
+                    "tool_call_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tool Call Count",
+                        "description": "Total tool-call count"
+                    },
+                    "models_used": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Models Used",
+                        "description": "List of distinct model names used"
+                    },
+                    "providers_used": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Providers Used",
+                        "description": "List of distinct provider names used"
+                    },
+                    "events_json": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Events Json",
+                        "description": "List of all session events (parsed JSON)"
+                    },
+                    "messages_json": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Messages Json",
+                        "description": "List of all messages (parsed JSON)"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "session_id"
+                ],
+                "title": "SessionDetail",
+                "description": "Full session row including parsed JSON blob columns.",
+                "examples": [
+                    {
+                        "agent_id": "main",
+                        "events_json": [
+                            {
+                                "role": "user",
+                                "type": "message"
+                            }
+                        ],
+                        "last_updated_at": "2024-01-01T10:30:00",
+                        "message_count": 12,
+                        "messages_json": [
+                            {
+                                "content": "Hello",
+                                "role": "user"
+                            }
+                        ],
+                        "models_used": [
+                            "claude-3-5-sonnet-20241022"
+                        ],
+                        "origin_provider": "anthropic",
+                        "session_id": "sess-abc123",
+                        "started_at": "2024-01-01T10:00:00",
+                        "total_cost": 0.05,
+                        "total_tokens_input": 1500,
+                        "total_tokens_output": 800
+                    }
+                ]
+            },
+            "SessionListResponse": {
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Total number of sessions matching the filter"
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "title": "Offset",
+                        "description": "Current pagination offset"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "title": "Limit",
+                        "description": "Current pagination limit"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/SessionSummary"
+                        },
+                        "type": "array",
+                        "title": "Items",
+                        "description": "Session records for this page"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total",
+                    "offset",
+                    "limit",
+                    "items"
+                ],
+                "title": "SessionListResponse",
+                "description": "Paginated list of sessions.",
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "agent_id": "main",
+                                "origin_provider": "anthropic",
+                                "session_id": "sess-abc123",
+                                "started_at": "2024-01-01T10:00:00",
+                                "total_cost": 0.05
+                            }
+                        ],
+                        "limit": 100,
+                        "offset": 0,
+                        "total": 42
+                    }
+                ]
+            },
+            "SessionSummary": {
+                "properties": {
+                    "session_id": {
+                        "type": "string",
+                        "title": "Session Id",
+                        "description": "Unique session identifier"
+                    },
+                    "agent_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Agent Id",
+                        "description": "Agent that owns this session"
+                    },
+                    "session_key": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Session Key",
+                        "description": "Composite session key string"
+                    },
+                    "version": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Version",
+                        "description": "Session schema version"
+                    },
+                    "cwd": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Cwd",
+                        "description": "Working directory at session start"
+                    },
+                    "started_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Started At",
+                        "description": "ISO-8601 timestamp when the session started"
+                    },
+                    "last_updated_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Updated At",
+                        "description": "ISO-8601 timestamp of the last update"
+                    },
+                    "origin_provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Origin Provider",
+                        "description": "LLM provider (e.g. 'anthropic', 'openai')"
+                    },
+                    "origin_surface": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Origin Surface",
+                        "description": "Channel surface (e.g. 'discord', 'webchat')"
+                    },
+                    "chat_type": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Chat Type",
+                        "description": "Chat modality (e.g. 'direct', 'group')"
+                    },
+                    "is_deleted": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Is Deleted",
+                        "description": "Soft-delete flag: 1 = deleted, 0 = active"
+                    },
+                    "is_reset": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Is Reset",
+                        "description": "Reset flag: 1 = session was reset"
+                    },
+                    "reset_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Reset At",
+                        "description": "ISO-8601 timestamp of last reset"
+                    },
+                    "file_path": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "File Path",
+                        "description": "Source file path for file-ingested sessions"
+                    },
+                    "total_tokens_input": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Input",
+                        "description": "Cumulative input token count"
+                    },
+                    "total_tokens_output": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Output",
+                        "description": "Cumulative output token count"
+                    },
+                    "total_tokens_cache_read": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Cache Read",
+                        "description": "Cumulative cache-read token count"
+                    },
+                    "total_tokens_cache_write": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Cache Write",
+                        "description": "Cumulative cache-write token count"
+                    },
+                    "total_cost": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Cost",
+                        "description": "Estimated total cost in USD"
+                    },
+                    "message_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Message Count",
+                        "description": "Total message count"
+                    },
+                    "assistant_message_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Assistant Message Count",
+                        "description": "Assistant-turn message count"
+                    },
+                    "tool_call_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tool Call Count",
+                        "description": "Total tool-call count"
+                    },
+                    "models_used": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Models Used",
+                        "description": "List of distinct model names used"
+                    },
+                    "providers_used": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Providers Used",
+                        "description": "List of distinct provider names used"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "session_id"
+                ],
+                "title": "SessionSummary",
+                "description": "Session row without heavy JSON blob columns (for list / timeline views).",
+                "examples": [
+                    {
+                        "agent_id": "main",
+                        "last_updated_at": "2024-01-01T10:30:00",
+                        "message_count": 12,
+                        "models_used": [
+                            "claude-3-5-sonnet-20241022"
+                        ],
+                        "origin_provider": "anthropic",
+                        "session_id": "sess-abc123",
+                        "started_at": "2024-01-01T10:00:00",
+                        "total_cost": 0.05,
+                        "total_tokens_input": 1500,
+                        "total_tokens_output": 800
+                    }
+                ]
+            },
+            "SessionTimelineResponse": {
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Total number of sessions"
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "title": "Offset",
+                        "description": "Current pagination offset"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "title": "Limit",
+                        "description": "Current pagination limit"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineSessionItem"
+                        },
+                        "type": "array",
+                        "title": "Items",
+                        "description": "Session summaries sorted by started_at ascending"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total",
+                    "offset",
+                    "limit",
+                    "items"
+                ],
+                "title": "SessionTimelineResponse",
+                "description": "Sessions ordered by started_at with token/cost summary.",
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "session_id": "sess-001",
+                                "started_at": "2024-01-01T09:00:00",
+                                "total_cost": 0.02,
+                                "total_tokens_input": 400
+                            }
+                        ],
+                        "limit": 100,
+                        "offset": 0,
+                        "total": 3
+                    }
+                ]
+            },
+            "SkillListResponse": {
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Total matching skills"
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "title": "Offset",
+                        "description": "Current pagination offset"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "title": "Limit",
+                        "description": "Current pagination limit"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/SkillRecord"
+                        },
+                        "type": "array",
+                        "title": "Items",
+                        "description": "Skill records"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total",
+                    "offset",
+                    "limit",
+                    "items"
+                ],
+                "title": "SkillListResponse",
+                "description": "Paginated list of registered skills.",
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "config_json": {},
+                                "labels": [
+                                    "utility"
+                                ],
+                                "name": "weather",
+                                "skill_id": "weather-v1",
+                                "version": "1.0"
+                            }
+                        ],
+                        "limit": 100,
+                        "offset": 0,
+                        "total": 5
+                    }
+                ]
+            },
+            "SkillRecord": {
+                "properties": {
+                    "skill_id": {
+                        "type": "string",
+                        "title": "Skill Id",
+                        "description": "Unique skill identifier"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "description": "Human-readable skill name"
+                    },
+                    "version": {
+                        "type": "string",
+                        "title": "Version",
+                        "description": "Skill version string (e.g. '1.0.0')"
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description",
+                        "description": "Short description of the skill"
+                    },
+                    "labels": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Labels",
+                        "description": "List of routing label strings"
+                    },
+                    "config_json": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Config Json",
+                        "description": "Arbitrary JSON configuration blob"
+                    },
+                    "created_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Created At",
+                        "description": "ISO-8601 creation timestamp"
+                    },
+                    "updated_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Updated At",
+                        "description": "ISO-8601 last-update timestamp"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "skill_id",
+                    "name",
+                    "version"
+                ],
+                "title": "SkillRecord",
+                "description": "Registered skill metadata.",
+                "examples": [
+                    {
+                        "config_json": {
+                            "timeout_s": 10
+                        },
+                        "created_at": "2024-01-01T00:00:00",
+                        "description": "Fetch weather data for a location",
+                        "labels": [
+                            "utility",
+                            "external-api"
+                        ],
+                        "name": "weather",
+                        "skill_id": "weather-v1",
+                        "updated_at": "2024-01-15T12:00:00",
+                        "version": "1.0"
+                    }
+                ]
+            },
+            "StateListResponse": {
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Total matching node states"
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "title": "Offset",
+                        "description": "Current pagination offset"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "title": "Limit",
+                        "description": "Current pagination limit"
+                    },
+                    "items": {
+                        "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        },
+                        "type": "array",
+                        "title": "Items",
+                        "description": "Node state documents"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total",
+                    "offset",
+                    "limit",
+                    "items"
+                ],
+                "title": "StateListResponse",
+                "description": "Paginated list of node states.",
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "end_time": "2024-01-01T10:05:00",
+                                "id": "st-001",
+                                "node_name": "fetch-data",
+                                "start_time": "2024-01-01T10:00:00",
+                                "status": "success",
+                                "workflow_run_id": "wf-run-2024-001"
+                            }
+                        ],
+                        "limit": 100,
+                        "offset": 0,
+                        "total": 10
+                    }
+                ]
+            },
+            "TimelineEntry": {
+                "properties": {
+                    "state_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "State Id",
+                        "description": "Node state identifier"
+                    },
+                    "node_name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Node Name",
+                        "description": "Name of the workflow node"
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Status",
+                        "description": "Execution status (success, error, running, \u2026)"
+                    },
+                    "start_time": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Start Time",
+                        "description": "ISO-8601 node start timestamp"
+                    },
+                    "end_time": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "End Time",
+                        "description": "ISO-8601 node end timestamp"
+                    },
+                    "duration_ms": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Duration Ms",
+                        "description": "Wall-clock duration in milliseconds (null if times unavailable)"
+                    }
+                },
+                "type": "object",
+                "title": "TimelineEntry",
+                "description": "Single node in a workflow timeline view."
+            },
+            "TimelineSessionItem": {
+                "properties": {
+                    "session_id": {
+                        "type": "string",
+                        "title": "Session Id",
+                        "description": "Unique session identifier"
+                    },
+                    "agent_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Agent Id",
+                        "description": "Agent that owns this session"
+                    },
+                    "started_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Started At",
+                        "description": "ISO-8601 start timestamp"
+                    },
+                    "last_updated_at": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Updated At",
+                        "description": "ISO-8601 last-updated timestamp"
+                    },
+                    "origin_provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Origin Provider",
+                        "description": "LLM provider"
+                    },
+                    "total_tokens_input": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Input",
+                        "description": "Cumulative input tokens"
+                    },
+                    "total_tokens_output": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Output",
+                        "description": "Cumulative output tokens"
+                    },
+                    "total_tokens_cache_read": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Cache Read",
+                        "description": "Cache-read tokens"
+                    },
+                    "total_tokens_cache_write": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Tokens Cache Write",
+                        "description": "Cache-write tokens"
+                    },
+                    "total_cost": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Total Cost",
+                        "description": "Estimated total cost in USD"
+                    },
+                    "message_count": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Message Count",
+                        "description": "Total message count"
+                    },
+                    "models_used": {
+                        "anyOf": [
+                            {},
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Models Used",
+                        "description": "List of model names used"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "session_id"
+                ],
+                "title": "TimelineSessionItem",
+                "description": "Lightweight session record for timeline views."
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            },
+            "WorkflowDetailResponse": {
+                "properties": {
+                    "workflow_run_id": {
+                        "type": "string",
+                        "title": "Workflow Run Id",
+                        "description": "Workflow run identifier"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Total number of node states in this run"
+                    },
+                    "states": {
+                        "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        },
+                        "type": "array",
+                        "title": "States",
+                        "description": "Node state documents ordered by start_time ascending"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "workflow_run_id",
+                    "total",
+                    "states"
+                ],
+                "title": "WorkflowDetailResponse",
+                "description": "All node states for a workflow run.",
+                "examples": [
+                    {
+                        "states": [
+                            {
+                                "end_time": "2024-01-01T10:05:00",
+                                "id": "st-001",
+                                "node_name": "fetch-data",
+                                "start_time": "2024-01-01T10:00:00",
+                                "status": "success",
+                                "workflow_run_id": "wf-run-2024-001"
+                            }
+                        ],
+                        "total": 2,
+                        "workflow_run_id": "wf-run-2024-001"
+                    }
+                ]
+            },
+            "WorkflowListResponse": {
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Total number of distinct workflow runs"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/WorkflowSummary"
+                        },
+                        "type": "array",
+                        "title": "Items",
+                        "description": "Workflow run records"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total",
+                    "items"
+                ],
+                "title": "WorkflowListResponse",
+                "description": "List of distinct workflow runs.",
+                "examples": [
+                    {
+                        "items": [
+                            {
+                                "latest_timestamp": "2024-01-01T10:15:00",
+                                "node_count": 3,
+                                "workflow_run_id": "wf-run-2024-001"
+                            }
+                        ],
+                        "total": 2
+                    }
+                ]
+            },
+            "WorkflowSummary": {
+                "properties": {
+                    "workflow_run_id": {
+                        "type": "string",
+                        "title": "Workflow Run Id",
+                        "description": "Unique workflow run identifier"
+                    },
+                    "node_count": {
+                        "type": "integer",
+                        "title": "Node Count",
+                        "description": "Number of node states in this run"
+                    },
+                    "latest_timestamp": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Latest Timestamp",
+                        "description": "ISO-8601 timestamp of the most recent node state"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "workflow_run_id",
+                    "node_count"
+                ],
+                "title": "WorkflowSummary",
+                "description": "Distinct workflow run with aggregate statistics.",
+                "examples": [
+                    {
+                        "latest_timestamp": "2024-01-01T10:15:00",
+                        "node_count": 5,
+                        "workflow_run_id": "wf-run-2024-001"
+                    }
+                ]
+            },
+            "WorkflowTimelineResponse": {
+                "properties": {
+                    "workflow_run_id": {
+                        "type": "string",
+                        "title": "Workflow Run Id",
+                        "description": "Workflow run identifier"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total",
+                        "description": "Number of nodes in the timeline"
+                    },
+                    "timeline": {
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineEntry"
+                        },
+                        "type": "array",
+                        "title": "Timeline",
+                        "description": "Timeline entries ordered by start_time ascending"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "workflow_run_id",
+                    "total",
+                    "timeline"
+                ],
+                "title": "WorkflowTimelineResponse",
+                "description": "Node states for a workflow run presented as a timeline.",
+                "examples": [
+                    {
+                        "timeline": [
+                            {
+                                "duration_ms": 300000,
+                                "end_time": "2024-01-01T10:05:00",
+                                "node_name": "fetch-data",
+                                "start_time": "2024-01-01T10:00:00",
+                                "state_id": "st-001",
+                                "status": "success"
+                            }
+                        ],
+                        "total": 2,
+                        "workflow_run_id": "wf-run-2024-001"
+                    }
+                ]
+            }
+        }
+    }
+}

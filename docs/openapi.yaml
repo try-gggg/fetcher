@@ -1,0 +1,1381 @@
+components:
+  schemas:
+    CrossLinkResponse:
+      description: Cross-link of a workflow run with overlapping agent sessions.
+      examples:
+      - node_state_count: 3
+        node_states:
+        - id: st-001
+          node_name: fetch-data
+          start_time: '2024-01-01T10:00:00'
+          status: success
+        overlapping_session_count: 1
+        overlapping_sessions:
+        - agent_id: main
+          last_updated_at: '2024-01-01T10:10:00'
+          session_id: sess-abc123
+          started_at: '2024-01-01T09:55:00'
+        workflow_end: '2024-01-01T10:15:00+00:00'
+        workflow_run_id: wf-run-2024-001
+        workflow_start: '2024-01-01T10:00:00+00:00'
+      properties:
+        node_state_count:
+          description: Total number of node states in this run
+          title: Node State Count
+          type: integer
+        node_states:
+          description: All node state documents, ordered by start_time
+          items:
+            additionalProperties: true
+            type: object
+          title: Node States
+          type: array
+        overlapping_session_count:
+          description: Number of sessions whose time window overlaps the workflow
+          title: Overlapping Session Count
+          type: integer
+        overlapping_sessions:
+          description: Sessions whose [started_at, last_updated_at] window overlaps
+            [workflow_start, workflow_end]. Heavy blob columns (events_json, messages_json)
+            are excluded.
+          items:
+            additionalProperties: true
+            type: object
+          title: Overlapping Sessions
+          type: array
+        workflow_end:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 latest end_time across all node states
+          title: Workflow End
+        workflow_run_id:
+          description: Workflow run identifier
+          title: Workflow Run Id
+          type: string
+        workflow_start:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 earliest start_time across all node states
+          title: Workflow Start
+      required:
+      - workflow_run_id
+      - node_state_count
+      - node_states
+      - overlapping_session_count
+      - overlapping_sessions
+      title: CrossLinkResponse
+      type: object
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          title: Detail
+          type: array
+      title: HTTPValidationError
+      type: object
+    HealthResponse:
+      description: Liveness check response.
+      examples:
+      - status: ok
+      properties:
+        status:
+          description: Always 'ok' when the service is running
+          title: Status
+          type: string
+      required:
+      - status
+      title: HealthResponse
+      type: object
+    SessionDetail:
+      description: Full session row including parsed JSON blob columns.
+      examples:
+      - agent_id: main
+        events_json:
+        - role: user
+          type: message
+        last_updated_at: '2024-01-01T10:30:00'
+        message_count: 12
+        messages_json:
+        - content: Hello
+          role: user
+        models_used:
+        - claude-3-5-sonnet-20241022
+        origin_provider: anthropic
+        session_id: sess-abc123
+        started_at: '2024-01-01T10:00:00'
+        total_cost: 0.05
+        total_tokens_input: 1500
+        total_tokens_output: 800
+      properties:
+        agent_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Agent that owns this session
+          title: Agent Id
+        assistant_message_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Assistant-turn message count
+          title: Assistant Message Count
+        chat_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Chat modality (e.g. 'direct', 'group')
+          title: Chat Type
+        cwd:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Working directory at session start
+          title: Cwd
+        events_json:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of all session events (parsed JSON)
+          title: Events Json
+        file_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Source file path for file-ingested sessions
+          title: File Path
+        is_deleted:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: 'Soft-delete flag: 1 = deleted, 0 = active'
+          title: Is Deleted
+        is_reset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: 'Reset flag: 1 = session was reset'
+          title: Is Reset
+        last_updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp of the last update
+          title: Last Updated At
+        message_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Total message count
+          title: Message Count
+        messages_json:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of all messages (parsed JSON)
+          title: Messages Json
+        models_used:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of distinct model names used
+          title: Models Used
+        origin_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: LLM provider (e.g. 'anthropic', 'openai')
+          title: Origin Provider
+        origin_surface:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Channel surface (e.g. 'discord', 'webchat')
+          title: Origin Surface
+        providers_used:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of distinct provider names used
+          title: Providers Used
+        reset_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp of last reset
+          title: Reset At
+        session_id:
+          description: Unique session identifier
+          title: Session Id
+          type: string
+        session_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Composite session key string
+          title: Session Key
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp when the session started
+          title: Started At
+        tool_call_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Total tool-call count
+          title: Tool Call Count
+        total_cost:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Estimated total cost in USD
+          title: Total Cost
+        total_tokens_cache_read:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative cache-read token count
+          title: Total Tokens Cache Read
+        total_tokens_cache_write:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative cache-write token count
+          title: Total Tokens Cache Write
+        total_tokens_input:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative input token count
+          title: Total Tokens Input
+        total_tokens_output:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative output token count
+          title: Total Tokens Output
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Session schema version
+          title: Version
+      required:
+      - session_id
+      title: SessionDetail
+      type: object
+    SessionListResponse:
+      description: Paginated list of sessions.
+      examples:
+      - items:
+        - agent_id: main
+          origin_provider: anthropic
+          session_id: sess-abc123
+          started_at: '2024-01-01T10:00:00'
+          total_cost: 0.05
+        limit: 100
+        offset: 0
+        total: 42
+      properties:
+        items:
+          description: Session records for this page
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+          title: Items
+          type: array
+        limit:
+          description: Current pagination limit
+          title: Limit
+          type: integer
+        offset:
+          description: Current pagination offset
+          title: Offset
+          type: integer
+        total:
+          description: Total number of sessions matching the filter
+          title: Total
+          type: integer
+      required:
+      - total
+      - offset
+      - limit
+      - items
+      title: SessionListResponse
+      type: object
+    SessionSummary:
+      description: Session row without heavy JSON blob columns (for list / timeline
+        views).
+      examples:
+      - agent_id: main
+        last_updated_at: '2024-01-01T10:30:00'
+        message_count: 12
+        models_used:
+        - claude-3-5-sonnet-20241022
+        origin_provider: anthropic
+        session_id: sess-abc123
+        started_at: '2024-01-01T10:00:00'
+        total_cost: 0.05
+        total_tokens_input: 1500
+        total_tokens_output: 800
+      properties:
+        agent_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Agent that owns this session
+          title: Agent Id
+        assistant_message_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Assistant-turn message count
+          title: Assistant Message Count
+        chat_type:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Chat modality (e.g. 'direct', 'group')
+          title: Chat Type
+        cwd:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Working directory at session start
+          title: Cwd
+        file_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Source file path for file-ingested sessions
+          title: File Path
+        is_deleted:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: 'Soft-delete flag: 1 = deleted, 0 = active'
+          title: Is Deleted
+        is_reset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: 'Reset flag: 1 = session was reset'
+          title: Is Reset
+        last_updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp of the last update
+          title: Last Updated At
+        message_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Total message count
+          title: Message Count
+        models_used:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of distinct model names used
+          title: Models Used
+        origin_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: LLM provider (e.g. 'anthropic', 'openai')
+          title: Origin Provider
+        origin_surface:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Channel surface (e.g. 'discord', 'webchat')
+          title: Origin Surface
+        providers_used:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of distinct provider names used
+          title: Providers Used
+        reset_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp of last reset
+          title: Reset At
+        session_id:
+          description: Unique session identifier
+          title: Session Id
+          type: string
+        session_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Composite session key string
+          title: Session Key
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp when the session started
+          title: Started At
+        tool_call_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Total tool-call count
+          title: Tool Call Count
+        total_cost:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Estimated total cost in USD
+          title: Total Cost
+        total_tokens_cache_read:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative cache-read token count
+          title: Total Tokens Cache Read
+        total_tokens_cache_write:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative cache-write token count
+          title: Total Tokens Cache Write
+        total_tokens_input:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative input token count
+          title: Total Tokens Input
+        total_tokens_output:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative output token count
+          title: Total Tokens Output
+        version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Session schema version
+          title: Version
+      required:
+      - session_id
+      title: SessionSummary
+      type: object
+    SessionTimelineResponse:
+      description: Sessions ordered by started_at with token/cost summary.
+      examples:
+      - items:
+        - session_id: sess-001
+          started_at: '2024-01-01T09:00:00'
+          total_cost: 0.02
+          total_tokens_input: 400
+        limit: 100
+        offset: 0
+        total: 3
+      properties:
+        items:
+          description: Session summaries sorted by started_at ascending
+          items:
+            $ref: '#/components/schemas/TimelineSessionItem'
+          title: Items
+          type: array
+        limit:
+          description: Current pagination limit
+          title: Limit
+          type: integer
+        offset:
+          description: Current pagination offset
+          title: Offset
+          type: integer
+        total:
+          description: Total number of sessions
+          title: Total
+          type: integer
+      required:
+      - total
+      - offset
+      - limit
+      - items
+      title: SessionTimelineResponse
+      type: object
+    SkillListResponse:
+      description: Paginated list of registered skills.
+      examples:
+      - items:
+        - config_json: {}
+          labels:
+          - utility
+          name: weather
+          skill_id: weather-v1
+          version: '1.0'
+        limit: 100
+        offset: 0
+        total: 5
+      properties:
+        items:
+          description: Skill records
+          items:
+            $ref: '#/components/schemas/SkillRecord'
+          title: Items
+          type: array
+        limit:
+          description: Current pagination limit
+          title: Limit
+          type: integer
+        offset:
+          description: Current pagination offset
+          title: Offset
+          type: integer
+        total:
+          description: Total matching skills
+          title: Total
+          type: integer
+      required:
+      - total
+      - offset
+      - limit
+      - items
+      title: SkillListResponse
+      type: object
+    SkillRecord:
+      description: Registered skill metadata.
+      examples:
+      - config_json:
+          timeout_s: 10
+        created_at: '2024-01-01T00:00:00'
+        description: Fetch weather data for a location
+        labels:
+        - utility
+        - external-api
+        name: weather
+        skill_id: weather-v1
+        updated_at: '2024-01-15T12:00:00'
+        version: '1.0'
+      properties:
+        config_json:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: Arbitrary JSON configuration blob
+          title: Config Json
+        created_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 creation timestamp
+          title: Created At
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Short description of the skill
+          title: Description
+        labels:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of routing label strings
+          title: Labels
+        name:
+          description: Human-readable skill name
+          title: Name
+          type: string
+        skill_id:
+          description: Unique skill identifier
+          title: Skill Id
+          type: string
+        updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 last-update timestamp
+          title: Updated At
+        version:
+          description: Skill version string (e.g. '1.0.0')
+          title: Version
+          type: string
+      required:
+      - skill_id
+      - name
+      - version
+      title: SkillRecord
+      type: object
+    StateListResponse:
+      description: Paginated list of node states.
+      examples:
+      - items:
+        - end_time: '2024-01-01T10:05:00'
+          id: st-001
+          node_name: fetch-data
+          start_time: '2024-01-01T10:00:00'
+          status: success
+          workflow_run_id: wf-run-2024-001
+        limit: 100
+        offset: 0
+        total: 10
+      properties:
+        items:
+          description: Node state documents
+          items:
+            additionalProperties: true
+            type: object
+          title: Items
+          type: array
+        limit:
+          description: Current pagination limit
+          title: Limit
+          type: integer
+        offset:
+          description: Current pagination offset
+          title: Offset
+          type: integer
+        total:
+          description: Total matching node states
+          title: Total
+          type: integer
+      required:
+      - total
+      - offset
+      - limit
+      - items
+      title: StateListResponse
+      type: object
+    TimelineEntry:
+      description: Single node in a workflow timeline view.
+      properties:
+        duration_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Wall-clock duration in milliseconds (null if times unavailable)
+          title: Duration Ms
+        end_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 node end timestamp
+          title: End Time
+        node_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the workflow node
+          title: Node Name
+        start_time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 node start timestamp
+          title: Start Time
+        state_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Node state identifier
+          title: State Id
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Execution status (success, error, running, …)
+          title: Status
+      title: TimelineEntry
+      type: object
+    TimelineSessionItem:
+      description: Lightweight session record for timeline views.
+      properties:
+        agent_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Agent that owns this session
+          title: Agent Id
+        last_updated_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 last-updated timestamp
+          title: Last Updated At
+        message_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Total message count
+          title: Message Count
+        models_used:
+          anyOf:
+          - {}
+          - type: 'null'
+          description: List of model names used
+          title: Models Used
+        origin_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: LLM provider
+          title: Origin Provider
+        session_id:
+          description: Unique session identifier
+          title: Session Id
+          type: string
+        started_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 start timestamp
+          title: Started At
+        total_cost:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Estimated total cost in USD
+          title: Total Cost
+        total_tokens_cache_read:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cache-read tokens
+          title: Total Tokens Cache Read
+        total_tokens_cache_write:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cache-write tokens
+          title: Total Tokens Cache Write
+        total_tokens_input:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative input tokens
+          title: Total Tokens Input
+        total_tokens_output:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: Cumulative output tokens
+          title: Total Tokens Output
+      required:
+      - session_id
+      title: TimelineSessionItem
+      type: object
+    ValidationError:
+      properties:
+        ctx:
+          title: Context
+          type: object
+        input:
+          title: Input
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          title: Location
+          type: array
+        msg:
+          title: Message
+          type: string
+        type:
+          title: Error Type
+          type: string
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+      type: object
+    WorkflowDetailResponse:
+      description: All node states for a workflow run.
+      examples:
+      - states:
+        - end_time: '2024-01-01T10:05:00'
+          id: st-001
+          node_name: fetch-data
+          start_time: '2024-01-01T10:00:00'
+          status: success
+          workflow_run_id: wf-run-2024-001
+        total: 2
+        workflow_run_id: wf-run-2024-001
+      properties:
+        states:
+          description: Node state documents ordered by start_time ascending
+          items:
+            additionalProperties: true
+            type: object
+          title: States
+          type: array
+        total:
+          description: Total number of node states in this run
+          title: Total
+          type: integer
+        workflow_run_id:
+          description: Workflow run identifier
+          title: Workflow Run Id
+          type: string
+      required:
+      - workflow_run_id
+      - total
+      - states
+      title: WorkflowDetailResponse
+      type: object
+    WorkflowListResponse:
+      description: List of distinct workflow runs.
+      examples:
+      - items:
+        - latest_timestamp: '2024-01-01T10:15:00'
+          node_count: 3
+          workflow_run_id: wf-run-2024-001
+        total: 2
+      properties:
+        items:
+          description: Workflow run records
+          items:
+            $ref: '#/components/schemas/WorkflowSummary'
+          title: Items
+          type: array
+        total:
+          description: Total number of distinct workflow runs
+          title: Total
+          type: integer
+      required:
+      - total
+      - items
+      title: WorkflowListResponse
+      type: object
+    WorkflowSummary:
+      description: Distinct workflow run with aggregate statistics.
+      examples:
+      - latest_timestamp: '2024-01-01T10:15:00'
+        node_count: 5
+        workflow_run_id: wf-run-2024-001
+      properties:
+        latest_timestamp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ISO-8601 timestamp of the most recent node state
+          title: Latest Timestamp
+        node_count:
+          description: Number of node states in this run
+          title: Node Count
+          type: integer
+        workflow_run_id:
+          description: Unique workflow run identifier
+          title: Workflow Run Id
+          type: string
+      required:
+      - workflow_run_id
+      - node_count
+      title: WorkflowSummary
+      type: object
+    WorkflowTimelineResponse:
+      description: Node states for a workflow run presented as a timeline.
+      examples:
+      - timeline:
+        - duration_ms: 300000
+          end_time: '2024-01-01T10:05:00'
+          node_name: fetch-data
+          start_time: '2024-01-01T10:00:00'
+          state_id: st-001
+          status: success
+        total: 2
+        workflow_run_id: wf-run-2024-001
+      properties:
+        timeline:
+          description: Timeline entries ordered by start_time ascending
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
+          title: Timeline
+          type: array
+        total:
+          description: Number of nodes in the timeline
+          title: Total
+          type: integer
+        workflow_run_id:
+          description: Workflow run identifier
+          title: Workflow Run Id
+          type: string
+      required:
+      - workflow_run_id
+      - total
+      - timeline
+      title: WorkflowTimelineResponse
+      type: object
+info:
+  description: Read-side observability API for ClawTower. Provides timeline views,
+    state summaries, and cross-links between workflow runs and agent sessions.
+  title: ClawTower Fetcher API
+  version: 0.1.0
+openapi: 3.1.0
+paths:
+  /cross-link/{workflow_run_id}:
+    get:
+      description: Return a workflow run together with all agent sessions whose time
+        window overlaps the workflow's execution period. The workflow time window
+        is derived from the `start_time` / `end_time` of its node states. A session
+        overlaps if its `[started_at, last_updated_at]` interval intersects `[workflow_start,
+        workflow_end]`. Heavy blob columns (`events_json`, `messages_json`) are excluded
+        from session records.
+      operationId: cross_link_cross_link__workflow_run_id__get
+      parameters:
+      - in: path
+        name: workflow_run_id
+        required: true
+        schema:
+          title: Workflow Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrossLinkResponse'
+          description: Successful Response
+        '404':
+          description: Workflow run not found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Cross-link workflow and sessions
+      tags:
+      - cross-link
+  /health:
+    get:
+      description: 'Returns `{"status": "ok"}` when the service is running.'
+      operationId: health_health_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: Successful Response
+      summary: Liveness check
+      tags:
+      - health
+  /sessions:
+    get:
+      description: Return a paginated list of sessions. Heavy blob columns (`events_json`,
+        `messages_json`) are excluded from list results — fetch a single session by
+        ID to get the full detail.
+      operationId: list_sessions_sessions_get
+      parameters:
+      - description: Filter by agent ID (exact match)
+        in: query
+        name: agent_id
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by agent ID (exact match)
+          title: Agent Id
+      - description: Filter by LLM provider, e.g. 'anthropic' or 'openai'
+        in: query
+        name: origin_provider
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by LLM provider, e.g. 'anthropic' or 'openai'
+          title: Origin Provider
+      - description: 'Filter by soft-delete flag: 0 = active, 1 = deleted'
+        in: query
+        name: is_deleted
+        required: false
+        schema:
+          anyOf:
+          - maximum: 1
+            minimum: 0
+            type: integer
+          - type: 'null'
+          description: 'Filter by soft-delete flag: 0 = active, 1 = deleted'
+          title: Is Deleted
+      - description: Maximum number of records to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          description: Maximum number of records to return
+          maximum: 1000
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Number of records to skip (pagination)
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          description: Number of records to skip (pagination)
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List sessions
+      tags:
+      - sessions
+  /sessions/timeline:
+    get:
+      description: Return all sessions ordered by `started_at` ascending, with a token-usage
+        and cost summary per session. Heavy blob columns (`events_json`, `messages_json`)
+        are excluded to keep the response compact.
+      operationId: sessions_timeline_sessions_timeline_get
+      parameters:
+      - description: Maximum number of sessions to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          description: Maximum number of sessions to return
+          maximum: 1000
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Number of sessions to skip (pagination)
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          description: Number of sessions to skip (pagination)
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionTimelineResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Session timeline
+      tags:
+      - sessions
+  /sessions/{session_id}:
+    get:
+      description: Fetch a single session by its primary key. Returns the full row
+        including parsed `events_json` and `messages_json` blobs.
+      operationId: get_session_sessions__session_id__get
+      parameters:
+      - in: path
+        name: session_id
+        required: true
+        schema:
+          title: Session Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionDetail'
+          description: Successful Response
+        '404':
+          description: Session not found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get session
+      tags:
+      - sessions
+  /skills:
+    get:
+      description: Return a paginated list of registered skills. Use the `labels`
+        parameter to filter by routing labels — supply a comma-separated list; any
+        skill matching at least one label is included.
+      operationId: list_skills_skills_get
+      parameters:
+      - description: 'Comma-separated label filter. Returns skills that have at least
+          one of the listed labels. Example: `labels=nlp,search`'
+        in: query
+        name: labels
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: 'Comma-separated label filter. Returns skills that have at
+            least one of the listed labels. Example: `labels=nlp,search`'
+          title: Labels
+      - description: Maximum number of records to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          description: Maximum number of records to return
+          maximum: 1000
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Number of records to skip (pagination)
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          description: Number of records to skip (pagination)
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List skills
+      tags:
+      - skills
+  /skills/{skill_id}:
+    get:
+      description: Fetch a single registered skill by its primary key.
+      operationId: get_skill_skills__skill_id__get
+      parameters:
+      - in: path
+        name: skill_id
+        required: true
+        schema:
+          title: Skill Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillRecord'
+          description: Successful Response
+        '404':
+          description: Skill not found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get skill
+      tags:
+      - skills
+  /states:
+    get:
+      description: Return a paginated list of node states. Supports filtering by `workflow_run_id`,
+        `node_name`, and `status` to narrow results.
+      operationId: list_states_states_get
+      parameters:
+      - description: Filter to a specific workflow run
+        in: query
+        name: workflow_run_id
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter to a specific workflow run
+          title: Workflow Run Id
+      - description: Filter by node name (exact match)
+        in: query
+        name: node_name
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by node name (exact match)
+          title: Node Name
+      - description: Filter by execution status (e.g. 'success', 'error', 'running')
+        in: query
+        name: status
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Filter by execution status (e.g. 'success', 'error', 'running')
+          title: Status
+      - description: Maximum number of records to return
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 100
+          description: Maximum number of records to return
+          maximum: 1000
+          minimum: 1
+          title: Limit
+          type: integer
+      - description: Number of records to skip (pagination)
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          description: Number of records to skip (pagination)
+          minimum: 0
+          title: Offset
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StateListResponse'
+          description: Successful Response
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: List node states
+      tags:
+      - states
+  /states/{state_id}:
+    get:
+      description: Fetch a single node state document by its primary key.
+      operationId: get_state_states__state_id__get
+      parameters:
+      - in: path
+        name: state_id
+        required: true
+        schema:
+          title: State Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                title: Response Get State States  State Id  Get
+                type: object
+          description: Successful Response
+        '404':
+          description: Node state not found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get node state
+      tags:
+      - states
+  /workflows:
+    get:
+      description: 'Return all distinct workflow runs with aggregate statistics: node
+        count and the timestamp of the most recent node state.'
+      operationId: list_workflows_workflows_get
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowListResponse'
+          description: Successful Response
+      summary: List workflow runs
+      tags:
+      - workflows
+  /workflows/{workflow_run_id}:
+    get:
+      description: Return all node states for the given workflow run, ordered by `start_time`
+        ascending.
+      operationId: get_workflow_workflows__workflow_run_id__get
+      parameters:
+      - in: path
+        name: workflow_run_id
+        required: true
+        schema:
+          title: Workflow Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowDetailResponse'
+          description: Successful Response
+        '404':
+          description: Workflow run not found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Get workflow run
+      tags:
+      - workflows
+  /workflows/{workflow_run_id}/timeline:
+    get:
+      description: Return all node states for a workflow run as a timeline view. Each
+        entry includes `node_name`, `status`, `start_time`, `end_time`, and `duration_ms`
+        (wall-clock duration in milliseconds, null if times are missing).
+      operationId: workflow_timeline_workflows__workflow_run_id__timeline_get
+      parameters:
+      - in: path
+        name: workflow_run_id
+        required: true
+        schema:
+          title: Workflow Run Id
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowTimelineResponse'
+          description: Successful Response
+        '404':
+          description: Workflow run not found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          description: Validation Error
+      summary: Workflow node timeline
+      tags:
+      - workflows
+
