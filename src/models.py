@@ -264,6 +264,23 @@ class TimelineEntry(BaseModel):
     duration_ms: Optional[float] = Field(
         None, description="Wall-clock duration in milliseconds (null if times unavailable)"
     )
+    # Gate node fields — populated once state-logger gate events (gate_entered,
+    # gate_routed, gate_timeout) are wired into the fetcher storage layer.
+    # TODO: read route_taken and node_subtype from gate-event records once
+    #       state-logger Phase 3 integration is complete.
+    route_taken: Optional[str] = Field(
+        None,
+        description=(
+            "Route key chosen by a gate node (e.g. 'yes', 'no', 'timeout'). "
+            "None for non-gate nodes or when gate events are not yet stored."
+        ),
+    )
+    node_subtype: Optional[str] = Field(
+        None,
+        description=(
+            "Gate node sub-type: 'condition', 'human', or None for non-gate nodes."
+        ),
+    )
 
 
 class WorkflowTimelineResponse(BaseModel):
@@ -289,6 +306,8 @@ class WorkflowTimelineResponse(BaseModel):
                             "start_time": "2024-01-01T10:00:00",
                             "end_time": "2024-01-01T10:05:00",
                             "duration_ms": 300000,
+                            "route_taken": None,
+                            "node_subtype": None,
                         }
                     ],
                 }

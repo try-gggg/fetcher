@@ -102,6 +102,12 @@ async def workflow_timeline(workflow_run_id: str) -> WorkflowTimelineResponse:
             except Exception:
                 pass
 
+        # Gate fields — sourced from the state document if present.
+        # These are populated by state-logger gate events (gate_entered /
+        # gate_routed / gate_timeout).  Until state-logger Phase 3 integration
+        # is complete they will be None for all nodes.
+        # TODO: wire gate event storage so route_taken / node_subtype are
+        #       stored in the state document and surfaced here automatically.
         timeline.append(
             TimelineEntry(
                 state_id=state.get("id"),
@@ -110,6 +116,8 @@ async def workflow_timeline(workflow_run_id: str) -> WorkflowTimelineResponse:
                 start_time=start,
                 end_time=end,
                 duration_ms=duration_ms,
+                route_taken=state.get("route_taken"),
+                node_subtype=state.get("node_subtype"),
             )
         )
 
