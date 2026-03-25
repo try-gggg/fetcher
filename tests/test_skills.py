@@ -89,3 +89,14 @@ class TestGetSkill:
     def test_get_not_found(self, client):
         resp = client.get("/skills/nonexistent")
         assert resp.status_code == 404
+
+    def test_config_json_parsed_in_detail(self, client, skill_repo):
+        # config_json parameter maps to config_schema column in DB;
+        # verify the detail endpoint reads and parses it correctly.
+        skill_repo.upsert("sk1", name="x", version="1", config_json='{"key": "val"}')
+        skill_repo.commit()
+        resp = client.get("/skills/sk1")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert isinstance(data["config_json"], dict)
+        assert data["config_json"]["key"] == "val"

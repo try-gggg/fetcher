@@ -52,7 +52,7 @@ async def sessions_timeline(
 ) -> SessionTimelineResponse:
     repo = _get_repo()
     try:
-        total, items = repo.list(limit=limit, offset=offset)
+        total, items = repo.list(limit=limit, offset=offset, include_deleted=True)
     finally:
         repo.close()
 
@@ -109,18 +109,51 @@ async def list_sessions(
     offset: int = Query(0, ge=0, description="Number of records to skip (pagination)"),
 ) -> SessionListResponse:
     repo = _get_repo()
+
+    # Determine whether any Python-side filters are needed.
+    # - agent_id is handled at the DB layer by repo.list().
+    # - is_deleted=0 (active only) is handled at DB layer via include_deleted=False.
+    # - is_deleted=1 (deleted only) and origin_provider require post-fetch filtering.
+    needs_python_filter = origin_provider is not None or is_deleted == 1
+
+    # When is_deleted is None we want both active and deleted rows so we can
+    # honour whatever the caller asked for; when is_deleted=0 the DB layer
+    # already filters correctly with include_deleted=False.
+    include_deleted = is_deleted != 0  # True when is_deleted is None or 1
+
     try:
-        total, items = repo.list(agent_id=agent_id, limit=limit, offset=offset)
+        if needs_python_filter:
+            # Fetch the full (unpaginated) matching set so we can filter in
+            # Python and compute the correct total before slicing the page.
+            # Using limit=10_000 is a safe upper bound; sessions tables are not
+            # expected to reach that size in practice.
+            _FETCH_ALL = 10_000
+            _, all_items = repo.list(
+                agent_id=agent_id,
+                limit=_FETCH_ALL,
+                offset=0,
+                include_deleted=include_deleted,
+            )
+
+            # Apply Python-side filters
+            if origin_provider is not None:
+                all_items = [s for s in all_items if s.get("origin_provider") == origin_provider]
+            if is_deleted is not None:
+                all_items = [s for s in all_items if s.get("is_deleted") == is_deleted]
+
+            total = len(all_items)
+            items = all_items[offset : offset + limit]
+        else:
+            # All active filters are handled at the DB layer — pagination and
+            # total are both accurate.
+            total, items = repo.list(
+                agent_id=agent_id,
+                limit=limit,
+                offset=offset,
+                include_deleted=include_deleted,
+            )
     finally:
         repo.close()
-
-    # Apply extra filters not supported by the repo layer
-    if origin_provider is not None:
-        items = [s for s in items if s.get("origin_provider") == origin_provider]
-        total = len(items)
-    if is_deleted is not None:
-        items = [s for s in items if s.get("is_deleted") == is_deleted]
-        total = len(items)
 
     # Strip large blobs; parse JSON arrays for list output
     from ..models import SessionSummary

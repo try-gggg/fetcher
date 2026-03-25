@@ -252,6 +252,8 @@ class TestSessionsListLive:
     def test_returns_all_sessions(self, seeded_client):
         data = seeded_client.get("/sessions").json()
         assert data["total"] == 5
+        ids = {i["session_id"] for i in data["items"]}
+        assert "sess-004" in ids  # soft-deleted row included in unfiltered default
 
     def test_item_structure(self, seeded_client):
         items = seeded_client.get("/sessions").json()["items"]

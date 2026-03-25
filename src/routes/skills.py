@@ -72,7 +72,10 @@ async def list_skills(
     records = []
     for skill in items:
         skill["labels"] = _parse_json(skill.get("labels", "[]"))
-        skill["config_json"] = _parse_json(skill.get("config_json", "{}"))
+        raw = skill.get("config_schema")
+        if raw is None:
+            raw = skill.get("config_json", "{}")
+        skill["config_json"] = _parse_json(raw)
         records.append(SkillRecord(**{k: skill.get(k) for k in SkillRecord.model_fields}))
 
     return SkillListResponse(total=total, offset=offset, limit=limit, items=records)
@@ -101,7 +104,10 @@ async def get_skill(skill_id: str) -> SkillRecord:
         raise HTTPException(status_code=404, detail=f"Skill {skill_id!r} not found")
 
     skill["labels"] = _parse_json(skill.get("labels", "[]"))
-    skill["config_json"] = _parse_json(skill.get("config_json", "{}"))
+    raw = skill.get("config_schema")
+    if raw is None:
+        raw = skill.get("config_json", "{}")
+    skill["config_json"] = _parse_json(raw)
     return SkillRecord(**{k: skill.get(k) for k in SkillRecord.model_fields})
 
 
